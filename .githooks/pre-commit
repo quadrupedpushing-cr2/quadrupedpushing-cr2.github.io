@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+expected_name="quadrupedpushing-cr2/"
+expected_email="quadrupedpushing@gmail.com"
+
+actual_name="$(git config --get user.name || true)"
+actual_email="$(git config --get user.email || true)"
+
+if [[ "$actual_name" != "$expected_name" || "$actual_email" != "$expected_email" ]]; then
+  printf '%s\n' \
+    "Commit blocked: anonymous git identity is required for this repo." \
+    "Expected: $expected_name <$expected_email>" \
+    "Found:    ${actual_name:-<unset>} <${actual_email:-unset}>"
+  exit 1
+fi
