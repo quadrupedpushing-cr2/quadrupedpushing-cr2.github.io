@@ -1,4 +1,4 @@
-# Learning Non-prehensile Whole-Body Quadrupedal Pushing Across Geometry and Physics Variation
+# Learning Whole-Body Quadrupedal Pushing Across Geometry and Physics Variation
 
 This is the repository that contains source code for the project website.
 
@@ -6,7 +6,7 @@ If you find this work useful please cite:
 ```bibtex
 @article{anonymous2026quadruped,
   author    = {Anonymous Submission},
-  title     = {Learning Non-prehensile Whole-Body Quadrupedal Pushing Across Geometry and Physics Variation},
+  title     = {Learning Whole-Body Quadrupedal Pushing Across Geometry and Physics Variation},
   journal   = {ICRA},
   year      = {2026},
 }
