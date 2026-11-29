@@ -2,7 +2,7 @@
 
 set -euo pipefail
 
-expected_name="quadrupedpushing-cr2/"
+expected_name="quadrupedpushing-cr2"
 expected_email="quadrupedpushing@gmail.com"
 
 actual_name="$(git config --get user.name || true)"

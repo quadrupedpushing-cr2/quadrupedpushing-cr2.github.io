@@ -88,20 +88,220 @@ function floorTexture(THREE) {
   return t;
 }
 
-async function loadShow(THREE, name) {
-  const [meta, bin] = await Promise.all([
-    fetchRetry(`./assets/rollouts/${name}.json`, 'json'),
-    readBin(`./assets/rollouts/${name}.bin.gz`),
-  ]);
-  const root = new THREE.Group();
+// The episode picker: the recorded objects in 3D, to scale, standing on a thumbwheel. The object at the front is the
+// episode on show. Drag to spin (it snaps to the nearest object), click an object or use the arrows to bring it round.
+function makeWheel(THREE, el, { onPreview, onPick }) {
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setClearColor(0xffffff, 0);
+  const canvas = renderer.domElement;
+  canvas.setAttribute('aria-hidden', 'true');
+  canvas.className = 'wheel__canvas';
+  el.prepend(canvas);
+  const scene = new THREE.Scene();
+  scene.add(new THREE.HemisphereLight(0xffffff, 0xd6d1c6, 1.9));
+  const key = new THREE.DirectionalLight(0xffffff, 1.7);
+  key.position.set(-2.5, -4, 5);
+  const rim = new THREE.DirectionalLight(0xe8efff, 0.7);
+  rim.position.set(3, 2, 2.5);
+  scene.add(key, rim);
+  const camera = new THREE.PerspectiveCamera(26, 3, 0.1, 60);
+  camera.up.set(0, 0, 1);
+  const S = 0.46; // radians between neighbouring objects
+  const R = 3.1; // wheel radius, in units of the largest object's footprint
+  const ring = new THREE.Group();
+  scene.add(ring);
+  // a soft contact shadow under each object
+  const sc = document.createElement('canvas');
+  sc.width = sc.height = 64;
+  const g = sc.getContext('2d');
+  const grad = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  grad.addColorStop(0, 'rgba(17,19,22,.34)');
+  grad.addColorStop(1, 'rgba(17,19,22,0)');
+  g.fillStyle = grad;
+  g.fillRect(0, 0, 64, 64);
+  const shadowMat = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(sc), transparent: true, depthWrite: false });
+  const neutral = new THREE.Color('#cfccc5');
+  let items = [];
+  let angle = 0;
+  let vel = 0;
+  let target = null;
+  let front = 0;
+  let chosen = 0;
+  let dirty = true;
 
+  function resize() {
+    const w = el.clientWidth; const h = el.clientHeight;
+    if (!w || !h) return;
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    // keep three or four objects in view, whatever the width
+    const d = Math.max(3.4, 2.45 / (Math.tan(THREE.MathUtils.degToRad(13)) * camera.aspect));
+    camera.position.set(0, -R - d, 0.42 + 0.27 * d);
+    camera.lookAt(0, -R, 0.42);
+    camera.updateProjectionMatrix();
+    dirty = true;
+  }
+  new ResizeObserver(resize).observe(el);
+
+  function set(list, color, sel) {
+    items.forEach((it) => { it.mesh.geometry.dispose(); it.mat.dispose(); });
+    ring.clear();
+    const base = new THREE.Color(color).offsetHSL(0, 0, 0.06);
+    const max = Math.max(...list.map((e) => Math.max(e.size[0], e.size[1])));
+    items = list.map((e, i) => {
+      const k = 1 / max;
+      let geo;
+      if (e.shape === 'cuboid') geo = new THREE.BoxGeometry(e.size[0] * k, e.size[1] * k, e.size[2] * k);
+      else { geo = new THREE.CylinderGeometry(e.size[0] * k / 2, e.size[0] * k / 2, e.size[2] * k, 48); geo.rotateX(Math.PI / 2); }
+      const mat = new THREE.MeshStandardMaterial({ color: base.clone(), roughness: 0.32, metalness: 0.04 });
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.position.z = (e.size[2] * k) / 2;
+      mesh.userData.index = i;
+      const holder = new THREE.Group();
+      holder.rotation.z = 0.55;
+      holder.add(mesh);
+      const shadow = new THREE.Mesh(new THREE.PlaneGeometry(1.5 * Math.max(e.size[0], e.size[1]) * k + 0.2, 1.5 * Math.max(e.size[0], e.size[1]) * k + 0.2), shadowMat);
+      shadow.position.z = 0.002;
+      const slot = new THREE.Group();
+      slot.position.set(R * Math.sin(i * S), -R * Math.cos(i * S), 0);
+      slot.rotation.z = i * S;
+      slot.add(shadow, holder);
+      ring.add(slot);
+      return { slot, holder, mesh, mat, base };
+    });
+    angle = sel * S;
+    front = chosen = sel;
+    target = null;
+    vel = 0;
+    dirty = true;
+  }
+
+  const clampIndex = (i) => Math.min(Math.max(i, 0), items.length - 1);
+  function select(i, animate = true) {
+    if (!items.length) return;
+    chosen = clampIndex(i);
+    if (animate) target = chosen * S;
+    else { angle = chosen * S; target = null; }
+    dirty = true;
+  }
+  function settle() {
+    const i = clampIndex(Math.round(angle / S));
+    if (i !== chosen) { chosen = i; onPick(i); }
+  }
+
+  // drag to spin, with a little momentum; a tap picks the object under the pointer
+  const ray = new THREE.Raycaster();
+  let drag = null;
+  canvas.style.touchAction = 'pan-y';
+  canvas.addEventListener('pointerdown', (e) => {
+    if (!items.length) return;
+    drag = { x: e.clientX, last: e.clientX, t: performance.now(), moved: 0 };
+    vel = 0;
+    target = null;
+    canvas.setPointerCapture(e.pointerId);
+    el.classList.add('is-grabbing');
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    if (!drag) return;
+    const dx = e.clientX - drag.last;
+    const now = performance.now();
+    const perPx = S / Math.max(50, el.clientWidth / 3.2);
+    angle = Math.min(Math.max(angle - dx * perPx, -0.35 * S), (items.length - 0.65) * S);
+    vel = (-dx * perPx) / Math.max(0.008, (now - drag.t) / 1000);
+    drag.last = e.clientX;
+    drag.t = now;
+    drag.moved += Math.abs(dx);
+    dirty = true;
+  });
+  const end = (e) => {
+    if (!drag) return;
+    el.classList.remove('is-grabbing');
+    const tap = drag.moved < 6;
+    drag = null;
+    if (tap) {
+      const r = canvas.getBoundingClientRect();
+      ray.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), camera);
+      const hit = ray.intersectObjects(items.map((it) => it.mesh))[0];
+      target = (hit ? hit.object.userData.index : clampIndex(Math.round(angle / S))) * S;
+    } else {
+      target = clampIndex(Math.round((angle + vel * 0.18) / S)) * S;
+    }
+  };
+  canvas.addEventListener('pointerup', end);
+  canvas.addEventListener('pointercancel', end);
+  canvas.addEventListener('pointermove', (e) => {
+    if (drag || !items.length) return;
+    const r = canvas.getBoundingClientRect();
+    ray.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), camera);
+    canvas.style.cursor = ray.intersectObjects(items.map((it) => it.mesh)).length ? 'pointer' : 'grab';
+  });
+
+  function tick(dt) {
+    if (!items.length) return;
+    if (target !== null && !drag) {
+      angle += (target - angle) * Math.min(1, dt * 9);
+      if (Math.abs(target - angle) < 1e-3) { angle = target; target = null; settle(); }
+      dirty = true;
+    }
+    const f = clampIndex(Math.round(angle / S));
+    if (f !== front) { front = f; onPreview(f); }
+    // the object at the front turns slowly, so it reads as 3D
+    if (!reduce) { items[front].holder.rotation.z += dt * 0.45; dirty = true; }
+    if (!dirty) return;
+    dirty = false;
+    ring.rotation.z = -angle;
+    items.forEach((it, i) => {
+      const a = Math.abs(i * S - angle);
+      it.slot.visible = a < 1.5;
+      const k = Math.min(1, a / (1.4 * S));
+      it.mat.color.copy(it.base).lerp(neutral, 0.78 * k);
+      it.holder.scale.setScalar(1 - 0.12 * k);
+    });
+    renderer.render(scene, camera);
+  }
+  // its own loop, running only while the wheel is on screen
+  let visible = false;
+  let raf = 0;
+  let last = 0;
+  const loop = (now) => {
+    raf = 0;
+    if (!visible) return;
+    tick(Math.min((now - (last || now)) / 1000, 0.05));
+    last = now;
+    raf = requestAnimationFrame(loop);
+  };
+  new IntersectionObserver(([e]) => {
+    visible = e.isIntersecting;
+    if (visible && !raf) { last = 0; raf = requestAnimationFrame(loop); }
+  }).observe(el);
+
+  return { set, select, step(dir) { select(chosen + dir); } };
+}
+
+// Each robot's first rollout (<robot>-quad) carries its meshes and the film episode. The other recorded episodes
+// (<robot>-eps.json, <robot>-eNN.bin.gz from tools/site_episodes.py) carry only motion, on the same links.
+const bases = new Map();
+function getBase(robot) {
+  if (!bases.has(robot)) {
+    bases.set(robot, Promise.all([
+      fetchRetry(`./assets/rollouts/${robot}-quad.json`, 'json'),
+      readBin(`./assets/rollouts/${robot}-quad.bin.gz`),
+    ]).then(([meta, bin]) => ({ meta, bin, geoms: null })).catch((err) => { bases.delete(robot); throw err; }));
+  }
+  return bases.get(robot);
+}
+
+function robotGeoms(THREE, base) {
+  if (base.geoms) return base.geoms;
+  const { meta, bin } = base;
   const mats = new Map();
   const material = (color) => {
     if (!mats.has(color)) mats.set(color, new THREE.MeshStandardMaterial({ color, roughness: 0.48, metalness: 0.05 }));
     return mats.get(color);
   };
   const painted = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.42, metalness: 0.05 });
-  const geoms = meta.geoms.map((g) => {
+  base.geoms = meta.geoms.map((g) => {
     const qv = new Int16Array(bin, g.pos, g.vcount * 3);
     const pos = new Float32Array(qv.length);
     for (let i = 0; i < qv.length; i += 1) pos[i] = qv[i] * g.scale;
@@ -125,6 +325,27 @@ async function loadShow(THREE, name) {
     (g.groups || []).forEach((gr, k) => geo.addGroup(gr.start, gr.count, k));
     return { geo, mats: (g.groups || [{ color: '#888888' }]).map((gr) => material(gr.color)) };
   });
+  return base.geoms;
+}
+
+async function loadShow(THREE, robot, info) {
+  const base = await getBase(robot);
+  let meta = base.meta;
+  let bin = base.bin;
+  if (info && info.file !== `${robot}-quad`) {
+    bin = await readBin(`./assets/rollouts/${info.file}.bin.gz`);
+    const color = base.meta.object.color;
+    meta = {
+      meshes: base.meta.meshes,
+      motion: { fps: 25, frames: info.frames, bodies: info.bodies, pscale: info.pscale, pos: info.pos, quat: info.quat },
+      object: info.shape === 'cuboid' ? { shape: 'cuboid', size: info.size, color } : { shape: 'cylinder', radius: info.size[0] / 2, height: info.size[2], color },
+      goal: info.goal,
+      start: info.start,
+    };
+  }
+  const name = `${robot}:${info ? info.env : 'film'}`;
+  const root = new THREE.Group();
+  const geoms = robotGeoms(THREE, base);
 
   const M = meta.motion;
   const B = M.bodies;
@@ -263,6 +484,8 @@ async function loadShow(THREE, name) {
   const span = goalV.clone().sub(startV).setZ(0).length();
   return {
     name,
+    robot,
+    info,
     root,
     trail,
     startRing,
@@ -335,11 +558,21 @@ async function start() {
 
   // ---- state
   const cache = new Map();
-  const getShow = (name) => {
-    if (!cache.has(name)) cache.set(name, loadShow(THREE, name));
-    return cache.get(name);
+  const getShow = (robot, ep = null) => {
+    const key = `${robot}:${ep ? ep.env : 'film'}`;
+    if (!cache.has(key)) {
+      cache.set(key, loadShow(THREE, robot, ep).catch((err) => { cache.delete(key); throw err; }));
+    }
+    return cache.get(key);
   };
-  let show = await getShow('spot-quad');
+  const episodeLists = new Map();
+  const getEpisodes = (robot) => {
+    if (!episodeLists.has(robot)) {
+      episodeLists.set(robot, fetchRetry(`./assets/rollouts/${robot}-eps.json`, 'json').catch((err) => { episodeLists.delete(robot); throw err; }));
+    }
+    return episodeLists.get(robot);
+  };
+  let show = await getShow('spot');
   scene.add(show.root);
   let t = 0;
   let playing = !reduce;
@@ -552,11 +785,108 @@ async function start() {
       goTo({ pos: tg.clone().add(d), target: tg });
     }
   });
-  radio('[data-robot]', async (b) => {
-    const name = b.dataset.robot;
-    if (name === show.name) return;
+  // ---- episodes: the robot's recorded episodes that end on the goal, each drawn as its object's footprint
+  const epsGrid = q('[data-eps]');
+  const epsFacts = q('[data-eps-facts]');
+  const epsCount = q('[data-eps-count]');
+  let wanted = 'spot:film';
+  const describe = (e) => {
+    const s = e.size.map((v) => v.toFixed(2));
+    const what = e.shape === 'cuboid' ? `Box ${s[0]} × ${s[1]} × ${s[2]} m` : `Cylinder ⌀ ${s[0]} m, ${s[2]} m tall`;
+    return `${what} · ${e.mass.toFixed(1)} kg · friction ${e.mu.toFixed(2)}`;
+  };
+  const outcome = (e) => `ends ${Math.round(100 * e.e_pos)} cm and ${Math.round(e.e_yaw)}° from the goal`;
+  function showFacts(e) {
+    epsFacts.textContent = '';
+    if (!e) return;
+    const b = document.createElement('b');
+    b.textContent = describe(e);
+    epsFacts.append(b, document.createTextNode(`. ${outcome(e).charAt(0).toUpperCase()}${outcome(e).slice(1)}.`));
+  }
+  // the wheel shows the objects; the buttons below it stay as the keyboard and screen-reader control
+  let current = { robot: null, eps: [], film: null };
+  const steps = qa('[data-wheel-step]');
+  const counter = (i) => {
+    epsCount.textContent = current.eps.length ? `${i + 1} / ${current.eps.length}` : '';
+    steps.forEach((b) => { b.disabled = Number(b.dataset.wheelStep) < 0 ? i <= 0 : i >= current.eps.length - 1; });
+  };
+  let wheel = null;
+  const wheelEl = q('[data-wheel]');
+  try {
+    wheel = makeWheel(THREE, wheelEl, {
+      onPreview: (i) => { showFacts(current.eps[i]); counter(i); },
+      onPick: (i) => { if (current.eps[i]) pick(current.robot, current.eps[i]); },
+    });
+    q('.eps').classList.add('is-wheel');
+    steps.forEach((b) => b.addEventListener('click', () => wheel.step(Number(b.dataset.wheelStep))));
+  } catch (err) {
+    console.warn('Episode wheel unavailable; showing the buttons.', err);
+  }
+  async function buildEpisodes(robot) {
+    let list;
+    try { list = await getEpisodes(robot); } catch (err) { console.warn(err); epsGrid.textContent = ''; showFacts(null); return; }
+    if (!wanted.startsWith(`${robot}:`)) return;
+    const eps = list.episodes.filter((e) => e.success);
+    const film = eps.find((e) => e.file === `${robot}-quad`);
+    current = { robot, eps, film: film ? film.env : null };
+    const max = Math.max(...eps.map((e) => Math.max(e.size[0], e.size[1])));
+    epsGrid.textContent = '';
+    if (wheel) {
+      const base = await getBase(robot);
+      if (current.robot !== robot) return;
+      const env = wanted === `${robot}:film` ? current.film : Number(wanted.split(':')[1]);
+      wheel.set(eps, base.meta.object.color, Math.max(0, eps.findIndex((e) => e.env === env)));
+    }
+    eps.forEach((e, i) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.setAttribute('role', 'radio');
+      btn.className = 'ep';
+      btn.dataset.env = e.env;
+      const w = 6 + 16 * (e.size[0] / max);
+      const h = 6 + 16 * (e.size[1] / max);
+      const glyph = e.shape === 'cuboid'
+        ? `<rect x="${14 - w / 2}" y="${14 - h / 2}" width="${w}" height="${h}" rx="1.6"/>`
+        : `<circle cx="14" cy="14" r="${w / 2}"/>`;
+      btn.innerHTML = `<svg viewBox="0 0 28 28" aria-hidden="true">${glyph}</svg>`;
+      btn.setAttribute('aria-label', `Episode ${i + 1}: ${describe(e)}; ${outcome(e)}.`);
+      btn.title = `${describe(e)}\n${outcome(e)}`;
+      btn.addEventListener('click', () => pick(robot, e));
+      btn.addEventListener('pointerenter', () => { getShow(robot, e).catch(() => {}); }); // start loading on hover
+      epsGrid.appendChild(btn);
+    });
+    markEpisode();
+  }
+  function markEpisode() {
+    if (current.robot !== show.robot) return;
+    const env = show.info ? show.info.env : current.film;
+    const i = current.eps.findIndex((e) => e.env === env);
+    qa('[data-eps] .ep').forEach((b) => {
+      const on = Number(b.dataset.env) === env;
+      b.setAttribute('aria-checked', String(on));
+      b.tabIndex = on ? 0 : -1;
+    });
+    if (i < 0) return;
+    showFacts(current.eps[i]);
+    counter(i);
+    if (wheel) wheel.select(i);
+  }
+  if (window.__radioKeys) window.__radioKeys(epsGrid);
+
+  async function swapTo(robot, ep) {
+    const key = `${robot}:${ep ? ep.env : 'film'}`;
+    wanted = key;
+    if (key === show.name) return;
     view.classList.add('is-swapping');
-    const [next] = await Promise.all([getShow(name), new Promise((r) => setTimeout(r, 260))]);
+    let next;
+    try {
+      [next] = await Promise.all([getShow(robot, ep), new Promise((r) => setTimeout(r, 220))]);
+    } catch (err) {
+      console.error(err);
+      view.classList.remove('is-swapping');
+      return;
+    }
+    if (wanted !== key) return;
     scene.remove(show.root);
     show = next;
     show.trail.visible = ui.trail.checked;
@@ -571,11 +901,23 @@ async function start() {
     camMode = cam ? cam.dataset.cam : 'orbit';
     goTo(camMode === 'top' ? topPose() : homePose(), 0);
     setPlaying(!reduce || playing);
-    if (ui.fallback) ui.fallback.src = `./assets/img/${name.split('-')[0]}.webp`;
+    if (ui.fallback) ui.fallback.src = `./assets/img/${robot}.webp`;
+    markEpisode();
     requestAnimationFrame(() => view.classList.remove('is-swapping'));
+  }
+  // the film episode is the robot's first rollout, which is already loaded with its meshes
+  const pick = (robot, e) => swapTo(robot, e.file === `${robot}-quad` ? null : e);
+  buildEpisodes('spot');
+
+  radio('[data-robot]', async (b) => {
+    const robot = b.dataset.robot.split('-')[0];
+    if (robot === show.robot) return;
+    wanted = `${robot}:film`;
+    buildEpisodes(robot);
+    await swapTo(robot, null);
   });
   // warm the other rollouts once the first is on screen
-  setTimeout(() => { getShow('anymal-quad'); getShow('go1-quad'); }, 1500);
+  setTimeout(() => { getShow('anymal'); getShow('go1'); }, 1500);
 
   // engage: allow wheel zoom after a click inside the view, drop it when the pointer leaves
   canvas.addEventListener('pointerdown', () => {

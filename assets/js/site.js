@@ -1,32 +1,19 @@
-// Whole-Body Quadrupedal Pushing: page behaviour. Videos, lightbox, results chart, method diagram, citation.
+// Whole-Body Quadrupedal Pushing: page behaviour. Videos, method figure, results chart, citation.
 (() => {
   const doc = document.documentElement;
   doc.classList.add('js');
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const $ = (s, el = document) => el.querySelector(s);
   const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
-  const lightbox = $('[data-lightbox]');
 
-  /* ---------- header + active section ---------- */
+  /* ---------- header ---------- */
   const bar = $('.bar');
   const onScroll = () => bar && bar.classList.toggle('is-scrolled', window.scrollY > 8);
   onScroll();
   window.addEventListener('scroll', onScroll, { passive: true });
 
-  const navLinks = $$('.nav a');
-  const sections = navLinks.map((a) => $(a.getAttribute('href'))).filter(Boolean);
-  if ('IntersectionObserver' in window && sections.length) {
-    const io = new IntersectionObserver((entries) => {
-      entries.forEach((e) => {
-        if (!e.isIntersecting) return;
-        navLinks.forEach((a) => a.classList.toggle('is-active', a.getAttribute('href') === '#' + e.target.id));
-      });
-    }, { rootMargin: '-45% 0px -50% 0px' });
-    sections.forEach((s) => io.observe(s));
-  }
-
   /* ---------- gentle reveal on scroll ---------- */
-  const revealTargets = $$('.section .head, .abstract, .film, .clips, .replay, .fig2-card, .phases, .chart-card, .figure, .raw, .paper, .cite');
+  const revealTargets = $$('.section .head, .abstract, .fig2-card, .phases, .replay, .chart-card, .unseen__media, .cite');
   if (!reduce && 'IntersectionObserver' in window) {
     revealTargets.forEach((el) => el.classList.add('reveal'));
     const io = new IntersectionObserver((entries) => {
@@ -62,101 +49,33 @@
     }, { threshold: 0.05 }).observe(heroVideo);
   }
 
-  /* ---------- main video ---------- */
-  const film = $('#film-video');
-  const stage = $('.film__stage');
-  const chapterBtns = $$('.chapters button');
-  const chapterTimes = chapterBtns.map((b) => Number(b.dataset.t));
-  function startFilm(at) {
-    if (!film) return;
-    if (!stage.classList.contains('is-started')) {
-      stage.classList.add('is-started');
-      film.controls = true;
-      film.preload = 'auto';
-    }
-    if (typeof at === 'number') {
-      // seeking before the metadata arrives is ignored by some browsers, so wait for it
-      if (film.readyState >= 1) film.currentTime = at;
-      else film.addEventListener('loadedmetadata', () => { film.currentTime = at; }, { once: true });
-    }
-    film.play().catch(() => {});
-  }
-  if (film) {
-    $('[data-film-start]').addEventListener('click', () => startFilm());
-    chapterBtns.forEach((b) => b.addEventListener('click', () => startFilm(Number(b.dataset.t))));
-    film.addEventListener('timeupdate', () => {
-      const t = film.currentTime;
-      chapterBtns.forEach((b, i) => {
-        const a = chapterTimes[i];
-        const z = i + 1 < chapterTimes.length ? chapterTimes[i + 1] : film.duration || 57.2;
-        const on = t >= a && t < z;
-        b.classList.toggle('is-on', on);
-        b.style.setProperty('--p', on ? ((t - a) / (z - a)).toFixed(3) : t >= z ? 1 : 0);
-      });
-    });
-    film.addEventListener('play', () => { if (heroVideo && !heroVideo.paused) heroVideo.pause(); });
-    $$('[data-play-film]').forEach((a) => a.addEventListener('click', (e) => {
-      e.preventDefault();
-      $('#video').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
-      startFilm(0);
-    }));
-  }
-
-  /* ---------- inline clips: load and play only while visible ---------- */
-  const clips = $$('.clip');
-  const clipVideos = clips.map((c) => $('video', c));
+  /* ---------- lazy videos: load when near, play only while visible ---------- */
+  const lazyVideos = $$('video[data-lazy]');
+  const autoPaused = new WeakSet(); // pauses made by this script, not by the visitor
   if ('IntersectionObserver' in window) {
     const io = new IntersectionObserver((entries) => {
       entries.forEach((e) => {
         const v = e.target;
         if (e.isIntersecting) {
-          if (!v.src) { v.src = v.dataset.lazy; v.preload = 'auto'; }
-          if (!reduce && !(lightbox && lightbox.open)) v.play().catch(() => {});
+          if (!v.getAttribute('src')) { v.src = v.dataset.lazy; v.preload = 'auto'; }
+          if (!reduce && !v.dataset.userPaused) v.play().catch(() => {});
         } else if (!v.paused) {
+          autoPaused.add(v);
           v.pause();
         }
       });
     }, { threshold: 0.35 });
-    clipVideos.forEach((v) => io.observe(v));
+    lazyVideos.forEach((v) => {
+      io.observe(v);
+      // a pause from the native controls sticks; a pause from scrolling away does not
+      v.addEventListener('pause', () => {
+        if (autoPaused.has(v)) autoPaused.delete(v);
+        else v.dataset.userPaused = '1';
+      });
+      v.addEventListener('play', () => { v.dataset.userPaused = ''; });
+    });
   } else {
-    clipVideos.forEach((v) => { v.src = v.dataset.lazy; });
-  }
-
-  /* ---------- lightbox ---------- */
-  const lbVideo = $('[data-lb-video]');
-  let lbIndex = 0;
-  function openClip(i) {
-    lbIndex = (i + clips.length) % clips.length;
-    const c = clips[lbIndex];
-    $('[data-lb-title]').textContent = c.dataset.title;
-    $('[data-lb-sub]').textContent = c.dataset.sub;
-    $('[data-lb-count]').textContent = `${lbIndex + 1} / ${clips.length}`;
-    lbVideo.poster = c.dataset.poster;
-    lbVideo.src = c.dataset.src;
-    lbVideo.loop = true;
-    if (!lightbox.open) {
-      clipVideos.forEach((v) => v.pause());
-      if (typeof lightbox.showModal === 'function') lightbox.showModal();
-      else { window.open(c.dataset.src, '_blank'); return; }
-    }
-    lbVideo.play().catch(() => {});
-  }
-  clips.forEach((c, i) => c.addEventListener('click', () => openClip(i)));
-  if (lightbox) {
-    $('[data-lb-close]').addEventListener('click', () => lightbox.close());
-    $('[data-lb-next]').addEventListener('click', () => openClip(lbIndex + 1));
-    $('[data-lb-prev]').addEventListener('click', () => openClip(lbIndex - 1));
-    lightbox.addEventListener('click', (e) => { if (e.target === lightbox) lightbox.close(); });
-    lightbox.addEventListener('keydown', (e) => {
-      if (e.key === 'ArrowRight' && e.target !== lbVideo) openClip(lbIndex + 1);
-      if (e.key === 'ArrowLeft' && e.target !== lbVideo) openClip(lbIndex - 1);
-    });
-    lightbox.addEventListener('close', () => {
-      lbVideo.pause();
-      lbVideo.removeAttribute('src');
-      lbVideo.load();
-      clips[lbIndex].focus({ preventScroll: true });
-    });
+    lazyVideos.forEach((v) => { v.src = v.dataset.lazy; });
   }
 
   /* ---------- results chart (Table III and Fig. 4 of the workshop paper) ---------- */
