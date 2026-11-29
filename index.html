@@ -1,317 +1,486 @@
-<!DOCTYPE html>
-<html>
+<!doctype html>
+<html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="description"
-        content="Learning Whole-Body Quadrupedal Pushing Across Geometry and Physics Variation">
-  <meta name="keywords" content="Quadruped, Pushing, Whole-Body, Reinforcement Learning">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Learning Whole-Body Quadrupedal Pushing Across Geometry and Physics Variation</title>
+  <meta name="description" content="Quadrupedal robots that push objects to a goal pose with their whole body, without an arm or a grasp. Hierarchical RL in Isaac Lab on Spot, ANYmal-C and Unitree Go1. ICRA 2026 workshop paper: video, interactive 3D replay, results, PDF and BibTeX.">
+  <meta name="keywords" content="loco-manipulation, quadrupedal robots, whole-body manipulation, non-prehensile pushing, reinforcement learning, Isaac Lab, Spot, ANYmal-C, Unitree Go1">
+  <meta name="theme-color" content="#f6f5f1">
+  <meta name="color-scheme" content="light">
+  <link rel="canonical" href="https://quadrupedpushing-cr2.github.io/">
+  <link rel="icon" href="./assets/img/favicon.svg" type="image/svg+xml">
 
-  <link href="https://fonts.googleapis.com/css?family=Google+Sans|Noto+Sans|Castoro"
-        rel="stylesheet">
+  <!-- Social cards -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Whole-Body Quadrupedal Pushing">
+  <meta property="og:title" content="Learning Whole-Body Quadrupedal Pushing Across Geometry and Physics Variation">
+  <meta property="og:description" content="Spot, ANYmal-C and Unitree Go1 push objects to goal poses with their whole body. Video, interactive 3D replay, results and the ICRA 2026 workshop paper.">
+  <meta property="og:url" content="https://quadrupedpushing-cr2.github.io/">
+  <meta property="og:image" content="https://quadrupedpushing-cr2.github.io/assets/img/og.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Spot, ANYmal-C and Unitree Go1 each pushing an object toward a translucent green goal on a white stage.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Learning Whole-Body Quadrupedal Pushing Across Geometry and Physics Variation">
+  <meta name="twitter:description" content="Quadrupeds push objects to goal poses with their whole body. Video, 3D replay, results and paper.">
+  <meta name="twitter:image" content="https://quadrupedpushing-cr2.github.io/assets/img/og.jpg">
 
-  <link rel="stylesheet" href="./static/css/bulma.min.css">
-  <link rel="stylesheet" href="./static/css/bulma-carousel.min.css">
-  <link rel="stylesheet" href="./static/css/bulma-slider.min.css">
-  <link rel="stylesheet" href="./static/css/fontawesome.all.min.css">
-  <link rel="stylesheet"
-        href="https://cdn.jsdelivr.net/gh/jpswalsh/academicons@1/css/academicons.min.css">
-  <link rel="stylesheet" href="./static/css/index.css">
+  <!-- Google Scholar (Highwire Press) -->
+  <meta name="citation_title" content="Learning Whole-Body Quadrupedal Pushing Across Geometry and Physics Variation">
+  <meta name="citation_author" content="Temesgen, Ebasa">
+  <meta name="citation_author_institution" content="University of Minnesota">
+  <meta name="citation_author" content="Thakkar, Dhyan">
+  <meta name="citation_author_institution" content="University of Minnesota">
+  <meta name="citation_author" content="Boelter, Sarah">
+  <meta name="citation_author_institution" content="University of Minnesota">
+  <meta name="citation_author" content="Brown, Greta">
+  <meta name="citation_author_institution" content="University of Minnesota">
+  <meta name="citation_author" content="Gini, Maria">
+  <meta name="citation_author_institution" content="University of Minnesota">
+  <meta name="citation_publication_date" content="2026">
+  <meta name="citation_conference_title" content="IEEE ICRA 2026 Workshop: Path Towards Generalizable Contact-Rich Robotics: Control and Representation">
+  <meta name="citation_pdf_url" content="https://quadrupedpushing-cr2.github.io/paper.pdf">
+  <meta name="citation_abstract_html_url" content="https://quadrupedpushing-cr2.github.io/">
+  <!-- ARXIV: when the preprint is live, add  <meta name="citation_arxiv_id" content="XXXX.XXXXX">  here -->
 
-  <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.5.1/jquery.min.js"></script>
-  <script defer src="./static/js/fontawesome.all.min.js"></script>
-  <script src="./static/js/bulma-carousel.min.js"></script>
-  <script src="./static/js/bulma-slider.min.js"></script>
-  <script src="./static/js/index.js"></script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "ScholarlyArticle",
+    "headline": "Learning Whole-Body Quadrupedal Pushing Across Geometry and Physics Variation",
+    "name": "Learning Whole-Body Quadrupedal Pushing Across Geometry and Physics Variation",
+    "url": "https://quadrupedpushing-cr2.github.io/",
+    "image": "https://quadrupedpushing-cr2.github.io/assets/img/og.jpg",
+    "datePublished": "2026",
+    "inLanguage": "en",
+    "keywords": ["loco-manipulation", "quadrupedal robots", "whole-body manipulation", "non-prehensile pushing", "reinforcement learning", "Isaac Lab"],
+    "author": [
+      {"@type": "Person", "name": "Ebasa Temesgen", "affiliation": {"@type": "Organization", "name": "University of Minnesota"}},
+      {"@type": "Person", "name": "Dhyan Thakkar", "affiliation": {"@type": "Organization", "name": "Minnesota Robotics Institute, University of Minnesota"}},
+      {"@type": "Person", "name": "Sarah Boelter", "affiliation": {"@type": "Organization", "name": "University of Minnesota"}},
+      {"@type": "Person", "name": "Greta Brown", "affiliation": {"@type": "Organization", "name": "University of Minnesota"}},
+      {"@type": "Person", "name": "Maria Gini", "affiliation": {"@type": "Organization", "name": "University of Minnesota"}}
+    ],
+    "isPartOf": {"@type": "Event", "name": "IEEE ICRA 2026 Workshop: Path Towards Generalizable Contact-Rich Robotics: Control and Representation"},
+    "encoding": {"@type": "MediaObject", "contentUrl": "https://quadrupedpushing-cr2.github.io/paper.pdf", "encodingFormat": "application/pdf"},
+    "video": {
+      "@type": "VideoObject",
+      "name": "Whole-body quadrupedal pushing",
+      "description": "Spot, ANYmal-C and Unitree Go1 push objects to goal poses with separately trained whole-body pushing policies. Recorded simulation motion rendered in Blender.",
+      "thumbnailUrl": "https://quadrupedpushing-cr2.github.io/assets/img/og.jpg",
+      "contentUrl": "https://quadrupedpushing-cr2.github.io/media/film.mp4",
+      "uploadDate": "2026-11-28",
+      "duration": "PT57S"
+    }
+  }
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Google+Sans:400,500,600&amp;display=swap">
+  <link rel="preload" href="./assets/fonts/instrument-serif.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="./assets/fonts/geist.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="./assets/css/site.css">
+  <script type="importmap">
+    { "imports": { "three": "./assets/vendor/three.module.min.js", "three/addons/controls/OrbitControls.js": "./assets/vendor/OrbitControls.js" } }
+  </script>
+  <script defer src="./assets/js/site.js"></script>
+  <script type="module" src="./assets/js/replay.js"></script>
 </head>
 <body>
+  <a class="skip" href="#main">Skip to content</a>
 
-<nav class="navbar" role="navigation" aria-label="main navigation">
-  <div class="navbar-brand">
-    <a role="button" class="navbar-burger" aria-label="menu" aria-expanded="false">
-      <span aria-hidden="true"></span>
-      <span aria-hidden="true"></span>
-      <span aria-hidden="true"></span>
-    </a>
-  </div>
-  <div class="navbar-menu">
-    <div class="navbar-start" style="flex-grow: 1; justify-content: center;">
-      <a class="navbar-item" href="#">
-      <span class="icon">
-          <i class="fas fa-home"></i>
-      </span>
+  <header class="bar" id="top">
+    <div class="wrap bar__inner">
+      <a class="brand" href="#top" aria-label="Back to top">
+        <svg class="brand__mark" viewBox="0 0 32 20" aria-hidden="true"><rect x="1" y="4" width="12" height="12" rx="2.5" fill="currentColor"/><rect x="18.5" y="4.5" width="11" height="11" rx="2.5" fill="var(--goal-wash)" stroke="var(--goal)" stroke-width="1.4" stroke-dasharray="2.4 2"/><path d="M13.6 10h3.2" stroke="var(--goal)" stroke-width="1.6" stroke-linecap="round"/></svg>
+        <span><span class="brand__pre">Whole-Body </span>Quadrupedal Pushing</span>
       </a>
-
-      <!-- <div class="navbar-item has-dropdown is-hoverable">
-        <a class="navbar-link">
-          More Research
-        </a>
-        <div class="navbar-dropdown">
-          <a class="navbar-item" href="https://hypernerf.github.io">
-            HyperNeRF
-          </a>
-          <a class="navbar-item" href="https://nerfies.github.io">
-            Nerfies
-          </a>
-          <a class="navbar-item" href="https://latentfusion.github.io">
-            LatentFusion
-          </a>
-          <a class="navbar-item" href="https://photoshape.github.io">
-            PhotoShape
-          </a>
-        </div>
-      </div> -->
+      <nav class="nav" aria-label="Sections">
+        <a href="#video">Video</a>
+        <a href="#replay">3D replay</a>
+        <a href="#method">Method</a>
+        <a href="#results">Results</a>
+        <a href="#paper">Paper</a>
+      </nav>
+      <a class="btn btn--ink btn--sm" href="#cite">Cite</a>
     </div>
+  </header>
 
-  </div>
-</nav>
+  <main id="main">
+    <!-- ============ HERO ============ -->
+    <section class="hero wrap" aria-labelledby="title">
+      <h1 id="title" class="hero__title">Learning Whole-Body Quadrupedal Pushing Across Geometry and Physics Variation</h1>
 
+      <ul class="authors" aria-label="Authors">
+        <li><a href="https://ebasatemesgen.github.io/">Ebasa Temesgen</a><sup>1</sup></li>
+        <li>Dhyan Thakkar<sup>2</sup></li>
+        <li>Sarah Boelter<sup>1</sup></li>
+        <li>Greta Brown<sup>1</sup></li>
+        <li>Maria Gini<sup>1</sup></li>
+      </ul>
+      <p class="affil"><span><sup>1</sup>Computer Science &amp; Engineering, University of Minnesota</span><span><sup>2</sup>Minnesota Robotics Institute, University of Minnesota</span></p>
 
-<section class="hero">
-  <div class="hero-body">
-    <div class="container is-max-desktop">
-      <div class="columns is-centered">
-        <div class="column has-text-centered">
-          <h1 class="title is-1 publication-title">Learning Whole-Body Quadrupedal Pushing Across Geometry and Physics Variation</h1>
-          <div class="is-size-5 publication-authors">
-            <span class="author-block">
-              Anonymous Submission</span>
+      <div class="actions">
+        <a class="btn btn--ink" href="./paper.pdf">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 2.5h6.5L15.5 6.5v11h-10.5z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 2.5v4h4M7.5 10.5h5M7.5 13.5h5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+          Paper
+        </a>
+        <!-- ARXIV: replace this element with  <a class="btn" href="https://arxiv.org/abs/XXXX.XXXXX">…arXiv</a>  -->
+        <span class="btn btn--soon" aria-disabled="true" title="The arXiv preprint is coming soon">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4l12 12M16 4L9.5 11" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+          arXiv <small>soon</small>
+        </span>
+        <a class="btn" href="#video" data-play-film>
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 5.2v9.6l7.6-4.8z" fill="currentColor"/></svg>
+          Video
+        </a>
+        <a class="btn" href="#replay">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.8l6.3 3.6v7.2L10 17.2 3.7 13.6V6.4z M3.7 6.4L10 10l6.3-3.6M10 10v7.2" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>
+          3D replay
+        </a>
+        <a class="btn" href="#cite">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 11.5c0-3 1.3-5 4-6l.6 1.2C7 7.6 6.4 8.6 6.4 10H8.5v5H4zm7.5 0c0-3 1.3-5 4-6l.6 1.2c-1.6.9-2.2 1.9-2.2 3.3H16v5h-4.5z" fill="currentColor"/></svg>
+          BibTeX
+        </a>
+      </div>
+
+      <figure class="hero__media">
+        <div class="hero__frame">
+          <video class="hero__video" autoplay muted loop playsinline preload="auto" poster="./assets/img/hero.webp" width="1600" height="900" aria-label="Spot, ANYmal-C and Unitree Go1 pushing objects to translucent green goal poses.">
+            <source src="./media/hero.mp4" type="video/mp4">
+          </video>
+          <button class="hero__toggle" type="button" aria-label="Pause background video" data-hero-toggle>
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path class="i-pause" d="M6.5 5h2.5v10H6.5zM11 5h2.5v10H11z" fill="currentColor"/><path class="i-play" d="M7 5.2v9.6l7.6-4.8z" fill="currentColor"/></svg>
+          </button>
+        </div>
+        <figcaption>Spot, ANYmal-C and Unitree Go1 push objects onto translucent green goal poses with their legs and body: no arm, no grasp. Each robot runs its own trained policy. Motion is recorded in Isaac Lab and rendered in Blender.</figcaption>
+      </figure>
+    </section>
+
+    <!-- ============ ABSTRACT ============ -->
+    <section id="abstract" class="section section--abstract wrap" aria-labelledby="abstract-title">
+      <div class="abstract">
+        <h2 id="abstract-title">Abstract</h2>
+        <p>Whole-body non-prehensile manipulation allows quadrupedal robots to reposition large objects through contact, but reliable performance remains difficult because pushing depends on object geometry, friction, mass, and intermittent contact dynamics. This paper presents a hierarchical reinforcement learning (RL) pipeline in IsaacLab for goal-conditioned whole-body quadrupedal pushing diverse cuboid and cylindrical objects. A high-level policy outputs planar velocity commands, while a frozen low-level locomotion controller provides stable execution. During training, the policy is conditioned on privileged object-context features available in simulation, allowing us to study what a strong simulation pipeline can achieve under substantial geometry and physics variation. We evaluate the learned policy under in-distribution conditions, out-of-distribution geometry, out-of-distribution physics, and on geometries not encountered during training. The results show that the privileged pipeline achieves robust whole-body pushing across objects.</p>
+      </div>
+    </section>
+
+    <!-- ============ VIDEO ============ -->
+    <section id="video" class="section wrap" aria-labelledby="video-title">
+      <header class="head">
+        <p class="eyebrow">Video</p>
+        <h2 id="video-title">Three robots, one task</h2>
+        <p class="lead">57 seconds, with sound. A separately trained policy drives each robot; jump to a robot with the chapters below.</p>
+      </header>
+
+      <div class="film">
+        <div class="film__stage">
+          <video id="film-video" class="film__video" playsinline preload="none" poster="./assets/img/film.webp" width="1920" height="1080" aria-label="Video: whole-body quadrupedal pushing">
+            <source src="./media/film.mp4" type="video/mp4">
+            <track kind="captions" src="./media/film.vtt" srclang="en" label="English">
+            <a href="./media/film.mp4">Download the video (MP4)</a>
+          </video>
+          <button class="film__play" type="button" data-film-start aria-label="Play the video with sound">
+            <span class="film__play-icon" aria-hidden="true"></span>
+          </button>
+        </div>
+        <ol class="chapters" aria-label="Video chapters">
+          <li><button type="button" data-t="0"><span>0:00</span>Intro</button></li>
+          <li><button type="button" data-t="7.2"><span>0:07</span>Spot</button></li>
+          <li><button type="button" data-t="21.2"><span>0:21</span>ANYmal-C</button></li>
+          <li><button type="button" data-t="33.2"><span>0:33</span>Unitree Go1</button></li>
+          <li><button type="button" data-t="45.2"><span>0:45</span>All three</button></li>
+        </ol>
+      </div>
+
+      <div class="clips">
+        <figure class="clip-card">
+          <button class="clip" type="button" data-src="./media/spot.mp4" data-poster="./assets/img/spot.webp" data-title="Spot" data-sub="Pushes a cylinder onto its goal pose.">
+            <video muted loop playsinline preload="none" poster="./assets/img/spot.webp" data-lazy="./media/spot.mp4" width="1920" height="1080"></video>
+            <span class="clip__expand" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M12 3.5h4.5V8M8 16.5H3.5V12M16.5 3.5 11 9M3.5 16.5 9 11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+            <span class="sr">Open the Spot clip</span>
+          </button>
+          <figcaption><strong>Spot</strong> pushes a cylinder onto its goal pose.</figcaption>
+        </figure>
+        <figure class="clip-card">
+          <button class="clip" type="button" data-src="./media/anymal.mp4" data-poster="./assets/img/anymal.webp" data-title="ANYmal-C" data-sub="Redirects a cylinder toward the goal.">
+            <video muted loop playsinline preload="none" poster="./assets/img/anymal.webp" data-lazy="./media/anymal.mp4" width="1920" height="1080"></video>
+            <span class="clip__expand" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M12 3.5h4.5V8M8 16.5H3.5V12M16.5 3.5 11 9M3.5 16.5 9 11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+            <span class="sr">Open the ANYmal-C clip</span>
+          </button>
+          <figcaption><strong>ANYmal-C</strong> redirects a cylinder toward the goal.</figcaption>
+        </figure>
+        <figure class="clip-card">
+          <button class="clip" type="button" data-src="./media/go1.mp4" data-poster="./assets/img/go1.webp" data-title="Unitree Go1" data-sub="Circles a cuboid and pushes it into place.">
+            <video muted loop playsinline preload="none" poster="./assets/img/go1.webp" data-lazy="./media/go1.mp4" width="1920" height="1080"></video>
+            <span class="clip__expand" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M12 3.5h4.5V8M8 16.5H3.5V12M16.5 3.5 11 9M3.5 16.5 9 11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+            <span class="sr">Open the Unitree Go1 clip</span>
+          </button>
+          <figcaption><strong>Unitree Go1</strong> circles a cuboid and pushes it into place.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- ============ 3D REPLAY ============ -->
+    <section id="replay" class="section section--tint" aria-labelledby="replay-title">
+      <div class="wrap">
+        <header class="head">
+          <p class="eyebrow">Interactive</p>
+          <h2 id="replay-title">Replay a rollout in 3D</h2>
+          <p class="lead">Recorded robot and object poses, replayed in your browser. Drag to orbit, scroll to zoom, and scrub the timeline.</p>
+        </header>
+
+        <div class="replay" data-replay>
+          <div class="replay__view" data-view tabindex="0" aria-label="Interactive 3D replay. Space plays or pauses, arrow keys scrub.">
+            <img class="replay__fallback" src="./assets/img/spot.webp" alt="Spot pushing a cylinder toward its goal (still frame)." data-fallback>
+            <div class="replay__loading" data-loading><span class="spinner" aria-hidden="true"></span><span data-loading-text>Loading 3D replay…</span></div>
+            <div class="replay__hud" aria-hidden="true"><span class="hud-phase" data-phase>Approach</span></div>
+            <div class="replay__hint" data-hint aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M12 3v4M12 17v4M3 12h4M17 12h4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
+              Drag to orbit
+            </div>
           </div>
 
-          <div class="is-size-5 publication-authors">
-            <span class="author-block">Paper ID: [To Be Defined]</span>
-          </div>
-
-          <div class="column has-text-centered">
-            <div class="publication-links">
-              <!-- PDF Link. -->
-              <span class="link-block">
-                <a href="./static/docs/ICRA_CR2_2026.pdf"
-                   class="external-link button is-normal is-rounded is-dark">
-                  <span class="icon">
-                      <i class="fas fa-file-pdf"></i>
-                  </span>
-                  <span>Paper</span>
-                </a>
-              </span>
-              <!-- <span class="link-block">
-                <a href="#"
-                   class="external-link button is-normal is-rounded is-dark">
-                  <span class="icon">
-                      <i class="ai ai-arxiv"></i>
-                  </span>
-                  <span>arXiv</span>
-                </a>
-              </span> -->
-              <!-- Video Link. -->
-              <!-- <span class="link-block">
-                <a href="#"
-                   class="external-link button is-normal is-rounded is-dark">
-                  <span class="icon">
-                      <i class="fab fa-youtube"></i>
-                  </span>
-                  <span>Video</span>
-                </a>
-              </span> -->
-              <!-- Code Link. -->
-              <!-- <span class="link-block">
-                <a href="#"
-                   class="external-link button is-normal is-rounded is-dark">
-                  <span class="icon">
-                      <i class="fab fa-github"></i>
-                  </span>
-                  <span>Code</span>
-                  </a>
-              </span> -->
-              <!-- Dataset Link. -->
-              <!-- <span class="link-block">
-                <a href="#"
-                   class="external-link button is-normal is-rounded is-dark">
-                  <span class="icon">
-                      <i class="far fa-images"></i>
-                  </span>
-                  <span>Data</span>
-                  </a>
-              </span> -->
+          <aside class="replay__panel" aria-label="Replay controls and live readout">
+            <div class="seg seg--robots" role="radiogroup" aria-label="Robot">
+              <button type="button" role="radio" aria-checked="true" data-robot="spot-quad">Spot</button>
+              <button type="button" role="radio" aria-checked="false" data-robot="anymal-quad">ANYmal-C</button>
+              <button type="button" role="radio" aria-checked="false" data-robot="go1-quad">Go1</button>
             </div>
 
+            <dl class="readout">
+              <div><dt>Distance to goal</dt><dd><span data-ep>–</span> m</dd></div>
+              <div><dt>Yaw error</dt><dd><span data-eyaw>–</span>°</dd></div>
+            </dl>
+
+            <figure class="spark">
+              <svg data-spark viewBox="0 0 280 84" preserveAspectRatio="none" role="img" aria-label="Object-to-goal distance over the rollout"></svg>
+              <figcaption><span>Object → goal distance</span><span class="spark__ref"><i aria-hidden="true"></i>15 cm</span></figcaption>
+            </figure>
+
+            <p class="verdict" data-verdict aria-live="polite"><span class="verdict__icon" aria-hidden="true"></span><span data-verdict-text>Waiting…</span></p>
+
+            <div class="panel-row">
+              <span class="panel-label">Camera</span>
+              <div class="seg seg--sm" role="radiogroup" aria-label="Camera">
+                <button type="button" role="radio" aria-checked="true" data-cam="orbit">Orbit</button>
+                <button type="button" role="radio" aria-checked="false" data-cam="follow">Follow</button>
+                <button type="button" role="radio" aria-checked="false" data-cam="top">Top</button>
+              </div>
+            </div>
+            <div class="panel-row">
+              <span class="panel-label">Speed</span>
+              <div class="seg seg--sm" role="radiogroup" aria-label="Playback speed">
+                <button type="button" role="radio" aria-checked="false" data-speed="0.5">0.5×</button>
+                <button type="button" role="radio" aria-checked="true" data-speed="1">1×</button>
+                <button type="button" role="radio" aria-checked="false" data-speed="2">2×</button>
+              </div>
+            </div>
+            <label class="toggle"><input type="checkbox" data-trail checked><span class="toggle__ui" aria-hidden="true"></span>Show object path</label>
+          </aside>
+
+          <div class="transport">
+            <button class="transport__play" type="button" data-playpause aria-label="Pause">
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path class="i-pause" d="M6.5 5h2.5v10H6.5zM11 5h2.5v10H11z" fill="currentColor"/><path class="i-play" d="M7 5.2v9.6l7.6-4.8z" fill="currentColor"/></svg>
+            </button>
+            <div class="scrub">
+              <input type="range" min="0" max="10" step="0.01" value="0" data-scrub aria-label="Timeline">
+              <div class="scrub__legend" aria-hidden="true"><span><i class="k-approach"></i>Approach</span><span><i class="k-push"></i>Push</span><span><i class="k-placed"></i>Within 15 cm and 15°</span></div>
+            </div>
+            <span class="transport__time"><span data-time>0.0</span> / <span data-dur>0.0</span> s</span>
+            <button class="transport__restart" type="button" data-restart aria-label="Restart">
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 10a5.5 5.5 0 1 0 1.7-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M4 3.5v3.2h3.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
           </div>
         </div>
+        <p class="footnote">Selected rollouts, shown for illustration. The errors are computed live from the recorded object and goal poses.</p>
       </div>
-    </div>
-  </div>
-</section>
+    </section>
 
-<section class="hero teaser">
-  <div class="container is-max-desktop">
-    <div class="hero-body">
-      <img src="./static/images/input.png" alt="Main hero image showing quadrupedal pushing."/>
-      <h2 class="subtitle has-text-centered">
-        We present a framework for learning whole-body quadrupedal pushing that generalizes across variations in object geometry and physics.
-      </h2>
-    </div>
-  </div>
-</section>
+    <!-- ============ METHOD ============ -->
+    <section id="method" class="section wrap" aria-labelledby="method-title">
+      <header class="head">
+        <p class="eyebrow">Method</p>
+        <h2 id="method-title">Decide where to push, let the legs walk</h2>
+        <p class="lead">A high-level policy, trained with PPO, outputs a planar velocity command [v<sub>x</sub>, v<sub>y</sub>, ω<sub>z</sub>]. A frozen locomotion controller for each robot tracks it and sets the 12 leg joint targets. During training, the policy also sees privileged object context from the simulator through an LSTM encoder. This is Fig. 2 of the paper: hover over or tap any part to see what it does.</p>
+      </header>
 
-<section class="hero is-light is-small">
-  <div class="hero-body">
-    <div class="container is-max-desktop">
-      <h2 class="title is-3 has-text-centered">Pushing Rollouts</h2>
-      <br>
-      <div class="columns is-centered has-text-centered">
-        <div class="column is-half">
-          <video poster="" id="vid-plot1" autoplay controls muted loop playsinline width="100%" style="border-radius: 8px;">
-            <source src="./static/videos/robot_rollout_with_plot.mp4" type="video/mp4">
-          </video>
+      <figure class="fig2-card">
+        <div class="fig2-scroll">
+          <div class="fig2-host" data-fig2>
+            <img src="./assets/img/fig2.svg" width="1000" height="848" alt="Fig. 2 of the paper. Action and observation history feed an adapted LSTM encoder; privileged info feeds an LSTM encoder. Their latents are linked by supervise and regularize arrows, and a switch picks the training or inference latent for the high-level policy, which takes the observation and outputs an action a_t = [v_x, v_y, w_z] to a pre-trained low-level locomotion policy that also takes proprioceptive state and outputs joint targets.">
+          </div>
         </div>
-        <div class="column is-half">
-          <video poster="" id="vid-plot2" autoplay controls muted loop playsinline width="100%" style="border-radius: 8px;">
-            <source src="./static/videos/rollout_with_plot-ezgif.com-crop-video.mp4" type="video/mp4">
-          </video>
+        <p class="fig2-hint" aria-hidden="true">Swipe sideways to see the whole figure →</p>
+        <figcaption class="fig2-caption" data-fig2-caption aria-live="polite">Hover over or tap a block, an input or an arrow label to see what it does.</figcaption>
+      </figure>
+      <h3 class="subhead">Reward</h3>
+      <p class="prose">Pushing is not a single behavior. Early in an episode the hard part is making good contact and driving the object in the right direction; near the goal it becomes correcting the pose and letting the object settle. The reward follows that structure. It combines a task-completion objective with terms for approach and directional progress, near-goal position and yaw precision, and stability, so the policy gets a training signal for each stage.</p>
+      <ol class="phases">
+        <li class="phase">
+          <h4><span>1</span>Approach</h4>
+          <p>Get behind the object, on the side facing away from the goal, and start moving it in the right direction.</p>
+        </li>
+        <li class="phase">
+          <h4><span>2</span>Transport</h4>
+          <p>Push with velocity toward the goal and keep closing the distance, step after step.</p>
+        </li>
+        <li class="phase">
+          <h4><span>3</span>Settle</h4>
+          <p>Near the goal, correct position and yaw, then let the object come to rest.</p>
+        </li>
+      </ol>
+      <p class="note">Upright and stability terms apply throughout. The paper lists every term.</p>
+    </section>
+
+    <!-- ============ RESULTS ============ -->
+    <section id="results" class="section section--tint" aria-labelledby="results-title">
+      <div class="wrap">
+        <header class="head">
+          <p class="eyebrow">Results</p>
+          <h2 id="results-title">How often the object ends on the goal</h2>
+          <p class="lead">A push counts as a success when the object finishes within 15&nbsp;cm and 15° of the goal pose, or within 10&nbsp;cm and 10° for the stricter test. In distribution (ID), cuboids succeed 86.7% of the time and cylinders 82.3%, and both stay near 80% under the stricter test. Changing the geometry hurts cuboids most, and changing the physics hurts cylinders most. All results are in simulation with privileged object context.</p>
+        </header>
+
+        <div class="chart-card">
+          <div class="chart-top">
+            <div class="seg seg--metric" role="radiogroup" aria-label="Metric" data-metric-group>
+              <button type="button" role="radio" aria-checked="true" data-metric="c1">Success · 15 cm, 15°</button>
+              <button type="button" role="radio" aria-checked="false" data-metric="c2">Success · 10 cm, 10°</button>
+              <button type="button" role="radio" aria-checked="false" data-metric="pos">Position error</button>
+              <button type="button" role="radio" aria-checked="false" data-metric="yaw">Yaw error</button>
+            </div>
+            <ul class="legend" aria-label="Legend">
+              <li><i style="background:var(--box)"></i>Cuboid</li>
+              <li><i style="background:var(--cyl)"></i>Cylinder</li>
+            </ul>
+          </div>
+          <div class="chart" data-chart>
+            <div class="chart__tip" data-tip role="status" hidden></div>
+          </div>
+          <details class="more">
+            <summary>Show as a table</summary>
+            <div class="table-wrap">
+              <table>
+                <caption>Table III and Fig. 4 of the paper. ID is in distribution, OOD is out of distribution.</caption>
+                <thead>
+                  <tr><th scope="col">Setting</th><th scope="col">Object</th><th scope="col">Success 15 cm, 15° (%)</th><th scope="col">Success 10 cm, 10° (%)</th><th scope="col">Position error (cm)</th><th scope="col">Yaw error (°)</th></tr>
+                </thead>
+                <tbody>
+                  <tr><th scope="row" rowspan="2">ID</th><td>Cuboid</td><td>86.69</td><td>79.38</td><td>11.6</td><td>11.0</td></tr>
+                  <tr><td>Cylinder</td><td>82.33</td><td>79.56</td><td>9.3</td><td>11.8</td></tr>
+                  <tr><th scope="row" rowspan="2">OOD-Geometry</th><td>Cuboid</td><td>59.20</td><td>35.40</td><td>18.3</td><td>17.7</td></tr>
+                  <tr><td>Cylinder</td><td>73.50</td><td>64.50</td><td>16.2</td><td>13.5</td></tr>
+                  <tr><th scope="row" rowspan="2">OOD-Physics</th><td>Cuboid</td><td>67.50</td><td>38.12</td><td>17.5</td><td>12.6</td></tr>
+                  <tr><td>Cylinder</td><td>51.00</td><td>47.50</td><td>30.8</td><td>17.3</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </details>
         </div>
+
+        <figure class="figure">
+          <img src="./assets/img/learning-curves.webp" width="1800" height="581" loading="lazy" alt="Training curves over 4,000 iterations: reward rises from about −250 to about 330, box-to-goal distance falls from about 2 m to under 0.2 m, and angle error falls from about 45° to about 8°.">
+          <figcaption>Training. Reward rises while the object's distance and angle error to the goal fall.</figcaption>
+        </figure>
       </div>
-    </div>
-  </div>
-</section>
+    </section>
 
-
-
-
-<section class="section">
-  <div class="container is-max-desktop">
-    <!-- Abstract. -->
-    <div class="columns is-centered has-text-centered">
-      <div class="column is-four-fifths">
-        <h2 class="title is-3">Abstract</h2>
-        <div class="content has-text-justified">
-          <p>
-            Whole-body non-prehensile manipulation allows
-            quadrupedal robots to reposition large objects through contact,
-            but reliable performance remains difficult because pushing
-            depends on object geometry, friction, mass, and intermittent
-            contact dynamics. This paper presents a hierarchical rein-
-            forcement learning pipeline in IsaacLab for goal-conditioned
-            whole-body quadrupedal pushing across diverse cuboid and
-            cylindrical objects. A high-level policy outputs planar velocity
-            commands, while a frozen low-level locomotion controller pro-
-            vides stable execution. During training, the policy is conditioned
-            on privileged object-context features available in simulation,
-            allowing us to study what a strong simulation pipeline can
-            achieve under substantial geometry and physics variation. We
-            evaluate the learned policy under in-distribution conditions,
-            out-of-distribution geometry, out-of-distribution physics, and on
-            unseen geometries not encountered during training. The results
-            show that the privileged pipeline achieves robust whole-body
-            pushing across object families and provides a strong benchmark
-            for future work on deployable adaptation.
-          </p>
-        </div>
+    <!-- ============ UNSEEN OBJECT ============ -->
+    <section id="unseen" class="section wrap" aria-labelledby="unseen-title">
+      <header class="head">
+        <p class="eyebrow">Straight from the simulator</p>
+        <h2 id="unseen-title">An object it never trained on</h2>
+        <p class="lead">We also gave the policy a chair, a geometry absent from training. It approaches, makes contact and pushes the chair toward the goal. This is one qualitative example, not a general claim: how well it transfers depends on whether a new shape produces contacts like the ones seen in training. These are raw Isaac Lab captures.</p>
+      </header>
+      <div class="raw">
+        <figure class="clip-card">
+          <button class="clip clip--dark" type="button" data-src="./media/raw-chair.mp4" data-poster="./assets/img/raw-chair.webp" data-title="Unseen chair" data-sub="ANYmal-C pushes a chair geometry absent from training. Raw Isaac Lab capture.">
+            <video muted loop playsinline preload="none" poster="./assets/img/raw-chair.webp" data-lazy="./media/raw-chair.mp4" width="1280" height="720"></video>
+            <span class="clip__expand" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M12 3.5h4.5V8M8 16.5H3.5V12M16.5 3.5 11 9M3.5 16.5 9 11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+            <span class="sr">Open the unseen chair clip</span>
+          </button>
+          <figcaption><strong>Unseen chair.</strong> ANYmal-C, raw capture.</figcaption>
+        </figure>
+        <figure class="clip-card">
+          <button class="clip clip--dark clip--tall" type="button" data-src="./media/raw-trajectory.mp4" data-poster="./assets/img/raw-trajectory.webp" data-title="Live trajectory" data-sub="Unitree Go1 pushes a cylinder while the top-down robot and object paths are plotted. Raw Isaac Lab capture.">
+            <video muted loop playsinline preload="none" poster="./assets/img/raw-trajectory.webp" data-lazy="./media/raw-trajectory.mp4" width="720" height="810"></video>
+            <span class="clip__expand" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M12 3.5h4.5V8M8 16.5H3.5V12M16.5 3.5 11 9M3.5 16.5 9 11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+            <span class="sr">Open the live trajectory clip</span>
+          </button>
+          <figcaption><strong>Live trajectory.</strong> Go1 pushes a cylinder while the top-down paths are plotted.</figcaption>
+        </figure>
       </div>
-    </div>
-    <!--/ Abstract. -->
+    </section>
 
-    <!-- Paper video. -->
-    <!-- <div class="columns is-centered has-text-centered">
-      <div class="column is-four-fifths">
-        <h2 class="title is-3">Video</h2>
-        <div class="publication-video">
-          <iframe src="#"
-                  frameborder="0" allow="autoplay; encrypted-media" allowfullscreen></iframe>
+    <!-- ============ PAPER + CITE ============ -->
+    <section id="paper" class="section section--tint" aria-labelledby="paper-title">
+      <div class="wrap">
+        <div class="paper">
+          <a class="paper__pages" href="./paper.pdf" aria-label="Open the paper PDF">
+            <img class="pg pg--5" src="./assets/img/paper-p5.webp" width="300" height="388" alt="" loading="lazy">
+            <img class="pg pg--4" src="./assets/img/paper-p4.webp" width="300" height="388" alt="" loading="lazy">
+            <img class="pg pg--3" src="./assets/img/paper-p3.webp" width="300" height="388" alt="" loading="lazy">
+            <img class="pg pg--2" src="./assets/img/paper-p2.webp" width="300" height="388" alt="" loading="lazy">
+            <img class="pg pg--1" src="./assets/img/paper-p1.webp" width="640" height="828" alt="First page of the paper" loading="lazy">
+          </a>
+          <div class="paper__body">
+            <p class="eyebrow">Paper</p>
+            <h2 id="paper-title" class="paper__title">Learning Whole-Body Quadrupedal Pushing Across Geometry and Physics Variation</h2>
+            <p class="paper__authors">Ebasa Temesgen, Dhyan Thakkar, Sarah Boelter, Greta Brown, Maria Gini</p>
+            <p class="paper__accepted"><span class="dot" aria-hidden="true"></span>Accepted at the IEEE ICRA 2026 Workshop · Contact-Rich Robotics</p>
+            <p class="paper__venue"><i>Path Towards Generalizable Contact-Rich Robotics: Control and Representation</i>. An extended version is coming to arXiv.</p>
+            <div class="actions">
+              <a class="btn btn--ink" href="./paper.pdf">
+                <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v9.5M6 9l4 4 4-4M4 16.5h12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                PDF · 5 pages
+              </a>
+              <!-- ARXIV: replace with  <a class="btn" href="https://arxiv.org/abs/XXXX.XXXXX">arXiv</a>  -->
+              <span class="btn btn--soon" aria-disabled="true">arXiv <small>soon</small></span>
+            </div>
+          </div>
         </div>
-      </div>
-    </div> -->
-    <!--/ Paper video. -->
-  </div>
-</section>
 
-
-<section class="section">
-  <div class="container is-max-desktop">
-    <div class="columns is-centered">
-      <div class="column is-full-width">
-        <h2 class="title is-3">Method Overview</h2>
-        <div class="content has-text-centered">
-          <img src="./static/images/Diagram_for_workshop-1.png" alt="Method overview diagram." style="margin-bottom: 2rem;"/>
-        </div>
-        <div class="content has-text-justified">
-          <p>
-            Our hierarchical policy consists of a high-level policy that generates actions for a pre-trained low-level locomotion controller. The system adapts to different geometries and physical parameters to achieve robust pushing.
-          </p>
-        </div>
-      </div>
-    </div>
-  </div>
-</section>
-
-<section class="section">
-  <div class="container is-max-desktop">
-    <div class="columns is-centered">
-      <div class="column is-full-width">
-        <h2 class="title is-3">Visual Results</h2>
-        <div class="content has-text-centered">
-          <img src="./static/images/rollout_placeholder.png" alt="Visual rollouts of the pushing policy."/>
-        </div>
-        <div class="content has-text-justified">
-          <p>
-            Our policy can push a variety of objects with different geometries and physical properties to target locations successfully, as demonstrated in these simulation rollouts.
-          </p>
-        </div>
-      </div>
-    </div>
-  </div>
-</section>
-
-<section class="section">
-  <div class="container is-max-desktop">
-    <div class="columns is-centered">
-      <div class="column is-full-width">
-        <h2 class="title is-3">Rewards Over Time</h2>
-        <div class="content has-text-centered">
-          <img src="./static/images/whole_body_group.png" alt="Rewards over time plot."/>
-        </div>
-        <div class="content has-text-justified">
-          <p>
-            The plot above illustrates the overall performance and accumulated rewards over time across varying object types and physical settings.
-          </p>
-        </div>
-      </div>
-    </div>
-  </div>
-</section>
-
-<section class="section" id="BibTeX">
-  <div class="container is-max-desktop content">
-    <h2 class="title">BibTeX</h2>
-    <pre><code>@article{anonymous2026quadruped,
-  author    = {Anonymous Submission},
+        <div id="cite" class="cite" aria-labelledby="cite-title">
+          <div class="cite__bar">
+            <h3 id="cite-title">BibTeX</h3>
+            <div class="cite__actions">
+              <a class="btn btn--sm" href="./cite.bib" download="temesgen2026wholebody.bib">Download .bib</a>
+              <button class="btn btn--ink btn--sm" type="button" data-copy>
+                <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="6.5" y="6.5" width="10" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M13.5 6.5V5a1.5 1.5 0 0 0-1.5-1.5H5A1.5 1.5 0 0 0 3.5 5v7A1.5 1.5 0 0 0 5 13.5h1.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+                <span data-copy-label>Copy</span>
+              </button>
+            </div>
+          </div>
+          <pre id="cite-bib" class="cite__code" tabindex="0"><code>@inproceedings{temesgen2026wholebody,
   title     = {Learning Whole-Body Quadrupedal Pushing Across Geometry and Physics Variation},
-  journal   = {ICRA},
+  author    = {Temesgen, Ebasa and Thakkar, Dhyan and Boelter, Sarah and Brown, Greta and Gini, Maria},
+  booktitle = {IEEE ICRA 2026 Workshop: Path Towards Generalizable Contact-Rich Robotics: Control and Representation},
   year      = {2026},
+  url       = {https://quadrupedpushing-cr2.github.io}
 }</code></pre>
-  </div>
-</section>
-
-
-<footer class="footer">
-  <div class="container">
-    <div class="columns is-centered">
-      <div class="column is-8">
-        <div class="content">
-          <p>
-            This website is licensed under a <a rel="license"
-                                                href="http://creativecommons.org/licenses/by-sa/4.0/">Creative
-            Commons Attribution-ShareAlike 4.0 International License</a>.
-          </p>
-          <p>
-            Template borrowed from <a
-              href="https://github.com/nerfies/nerfies.github.io">Nerfies</a>.
-          </p>
+          <p class="cite__status" data-copy-status role="status"></p>
         </div>
+        <p class="cite__plain">E. Temesgen, D. Thakkar, S. Boelter, G. Brown, and M. Gini, “Learning Whole-Body Quadrupedal Pushing Across Geometry and Physics Variation,” in <i>IEEE ICRA 2026 Workshop: Path Towards Generalizable Contact-Rich Robotics: Control and Representation</i>, 2026.</p>
+      </div>
+    </section>
+  </main>
+
+  <dialog class="lightbox" data-lightbox aria-labelledby="lb-title">
+    <div class="lightbox__inner">
+      <div class="lightbox__head">
+        <div><h3 id="lb-title" data-lb-title>Clip</h3><p data-lb-sub></p></div>
+        <button class="lightbox__close" type="button" data-lb-close aria-label="Close"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+      </div>
+      <video class="lightbox__video" controls playsinline data-lb-video></video>
+      <div class="lightbox__nav">
+        <button type="button" data-lb-prev aria-label="Previous clip">← Prev</button>
+        <span data-lb-count></span>
+        <button type="button" data-lb-next aria-label="Next clip">Next →</button>
       </div>
     </div>
-  </div>
-</footer>
-
+  </dialog>
 </body>
 </html>

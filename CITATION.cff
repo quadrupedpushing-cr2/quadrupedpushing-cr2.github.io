@@ -1,0 +1,37 @@
+cff-version: 1.2.0
+message: "If you use this work, please cite the paper below."
+title: "Learning Whole-Body Quadrupedal Pushing Across Geometry and Physics Variation: project page"
+url: "https://quadrupedpushing-cr2.github.io"
+authors:
+  - family-names: Temesgen
+    given-names: Ebasa
+    affiliation: University of Minnesota
+  - family-names: Thakkar
+    given-names: Dhyan
+    affiliation: University of Minnesota
+  - family-names: Boelter
+    given-names: Sarah
+    affiliation: University of Minnesota
+  - family-names: Brown
+    given-names: Greta
+    affiliation: University of Minnesota
+  - family-names: Gini
+    given-names: Maria
+    affiliation: University of Minnesota
+preferred-citation:
+  type: conference-paper
+  title: "Learning Whole-Body Quadrupedal Pushing Across Geometry and Physics Variation"
+  authors:
+    - family-names: Temesgen
+      given-names: Ebasa
+    - family-names: Thakkar
+      given-names: Dhyan
+    - family-names: Boelter
+      given-names: Sarah
+    - family-names: Brown
+      given-names: Greta
+    - family-names: Gini
+      given-names: Maria
+  collection-title: "IEEE ICRA 2026 Workshop: Path Towards Generalizable Contact-Rich Robotics: Control and Representation"
+  year: 2026
+  url: "https://quadrupedpushing-cr2.github.io"
